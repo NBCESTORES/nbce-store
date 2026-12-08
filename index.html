@@ -478,7 +478,7 @@
       <!-- ==================== LOW STOCK ALERT ==================== -->
       <section id="view-low-stock" class="view-section hidden space-y-5">
         <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div><h2 class="font-bold text-slate-800 text-base flex items-center gap-2"><span>Low Stock Alert & Zero-Click Auto WhatsApp</span><span class="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold">Periskope Connected</span></h2><p class="text-xs text-slate-500">Auto-sends WhatsApp alerts from 919333782048 whenever stock drops below limit</p></div>
+          <div><h2 class="font-bold text-slate-800 text-base flex items-center gap-2"><span>Low Stock Alert & Zero-Click Auto WhatsApp</span><span class="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold">NBCE WhatsApp API Connected</span></h2><p class="text-xs text-slate-500">Auto-sends WhatsApp alerts via whatsapp.nbce.in (Instance: 6B17917FA3756) whenever stock drops below limit</p></div>
           <div class="flex flex-wrap items-center gap-2">
             <input type="tel" id="whatsapp-alert-number" placeholder="Receiver No (e.g. 919876543210)" class="text-xs border border-slate-300 rounded-xl px-3.5 py-2.5 outline-none w-56" />
             <button type="button" onclick="saveWhatsAppNumber()" class="bg-slate-800 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl">Save No.</button>
@@ -741,8 +741,9 @@
     const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdlam55ZGVvcnpnb2N4a3RjeXd4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MTU1NjEsImV4cCI6MjExMTA5MTU2MX0.diAMLtrhmAVM5o3u_8DeVISML35irPj5W6HCVQWbZmQ';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const PERISKOPE_API_KEY = 'sk_periskope_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjhkZDE1YWJhLWI1OGItNDVmOC04ZTE0LTE5ZGUyMTk4MmE3OCIsInJvbGUiOiJhcGkiLCJ0eXBlIjoiYXBpIiwibmFtZSI6Ik5CQ0UtU1RPUkUiLCJleHAiOjIxMTA4OTAzMDYsImlhdCI6MTc5NTUzMDMwNiwic3ViIjoiZGFjMjNkODctYjVhOS00ZTdlLWIzODgtMGU4ODY3YjU5ZWZiIiwiaXNzIjoicGVyaXNrb3BlLmFwcCIsIm1ldGFkYXRhIjp7InNjb3BlcyI6WyI5MTkzMzM3ODIwNDhAYy51cyJdfX0.cWBTHy6DzHSm8urBQWPHHiHnn_XCzxtamxxO61nvang';
-    const PERISKOPE_SENDER_PHONE = '919333782048';
+    const WHATSAPP_API_URL = 'https://whatsapp.nbce.in/api/send';
+    const WHATSAPP_INSTANCE_ID = '6B17917FA3756';
+    const WHATSAPP_ACCESS_TOKEN = '6b16bb40d6d64';
     const TRASH_PREFIX = '__TRASH__::';
 
     const STAFF_MODULE_OPTIONS = [
@@ -802,15 +803,31 @@
 
     async function sendPeriskopeMessage(recipientPhone, messageText) {
       const phone = formatIndianPhone(recipientPhone);
-      if (!phone || !PERISKOPE_API_KEY) return false;
+      if (!phone || !WHATSAPP_INSTANCE_ID || !WHATSAPP_ACCESS_TOKEN) return false;
+      const payload = {
+        number: phone,
+        type: 'text',
+        message: messageText,
+        instance_id: WHATSAPP_INSTANCE_ID,
+        access_token: WHATSAPP_ACCESS_TOKEN
+      };
       try {
-        const res = await fetch('https://api.periskope.app/v1/message/send', {
+        const res = await fetch(WHATSAPP_API_URL, {
           method: 'POST',
-          headers: { 'Authorization': `Bearer ${PERISKOPE_API_KEY}`, 'x-phone': PERISKOPE_SENDER_PHONE, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: `${phone}@c.us`, message: messageText })
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
         });
         return res.ok;
-      } catch (e) { return false; }
+      } catch (e) {
+        try {
+          const params = new URLSearchParams(payload);
+          await fetch(`${WHATSAPP_API_URL}?${params.toString()}`, { method: 'GET', mode: 'no-cors' });
+          return true;
+        } catch (err) {
+          console.error('WhatsApp API Error:', err);
+          return false;
+        }
+      }
     }
 
     function setLoading(show, text = 'Syncing with Supabase Cloud...') {
