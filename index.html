@@ -478,7 +478,7 @@
       <!-- ==================== LOW STOCK ALERT ==================== -->
       <section id="view-low-stock" class="view-section hidden space-y-5">
         <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div><h2 class="font-bold text-slate-800 text-base flex items-center gap-2"><span>Low Stock Alert & Zero-Click Auto WhatsApp</span><span class="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold">NBCE WhatsApp API Connected</span></h2><p class="text-xs text-slate-500">Auto-sends WhatsApp alerts via whatsapp.nbce.in (Instance: 6B17917FA3756) whenever stock drops below limit</p></div>
+          <div><h2 class="font-bold text-slate-800 text-base flex items-center gap-2"><span>Low Stock Alert & Zero-Click Auto WhatsApp</span><span class="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold">NBCE WhatsApp API Connected</span></h2><p class="text-xs text-slate-500">Auto-sends WhatsApp alerts via whatsapp.nbce.in (Instance: 6B178CBB43FA9) whenever stock drops below limit</p></div>
           <div class="flex flex-wrap items-center gap-2">
             <input type="tel" id="whatsapp-alert-number" placeholder="Receiver No (e.g. 919876543210)" class="text-xs border border-slate-300 rounded-xl px-3.5 py-2.5 outline-none w-56" />
             <button type="button" onclick="saveWhatsAppNumber()" class="bg-slate-800 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl">Save No.</button>
@@ -742,7 +742,7 @@
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const WHATSAPP_API_URL = 'https://whatsapp.nbce.in/api/send';
-    const WHATSAPP_INSTANCE_ID = '6B17917FA3756';
+    const WHATSAPP_INSTANCE_ID = '6B178CBB43FA9';
     const WHATSAPP_ACCESS_TOKEN = '6b16bb40d6d64';
     const TRASH_PREFIX = '__TRASH__::';
 
@@ -1640,8 +1640,9 @@
 
       const itemsSummary = challanCart.map((it, idx) => `${idx + 1}. ${it.name} (${it.qty} ${it.unit})`).join('\n');
       await sendPeriskopeMessage(db.whatsappNumber, `📦 *${db.branding.title} — NEW CHALLAN*\n*Challan No:* ${challanNo}\n*Centre:* ${centre.centre_name} (${centre.centre_code})\n*Items:*\n${itemsSummary}\n*Total:* ${totalQty} Units`);
-      if (centre.mobile && formatIndianPhone(centre.mobile) !== formatIndianPhone(db.whatsappNumber)) {
-        await sendPeriskopeMessage(centre.mobile, `✅ *${db.branding.title} — DISPATCH ALERT*\nDear *${centre.centre_name}*, Challan *${challanNo}* dispatched:\n${itemsSummary}`);
+      const formattedCentreMsg = `✅ *${db.branding.title} — ORDER APPROVED & DISPATCH UPDATE*\n\nDear *${centre.centre_name}* (${centre.centre_code}),\nYour order has been successfully approved!\n\n*Order / Challan Number:* ${challanNo}\n*Date:* ${date}\n*Dispatched Items:*\n${itemsSummary}\n\n*Total Quantity:* ${totalQty} Units\n*Status:* Your order will be dispatched shortly.\n\nThank you for staying with *${db.branding.title}*!`;
+      if (centre.mobile) {
+        await sendPeriskopeMessage(centre.mobile, formattedCentreMsg);
       }
       for (const lowP of lowStockTriggeredItems) {
         await sendPeriskopeMessage(db.whatsappNumber, `🚨 *${db.branding.title} — AUTO LOW STOCK ALERT* 🚨\n*Product:* ${lowP.name} (${lowP.sku})\n*Remaining:* ${lowP.remaining} ${lowP.unit}`);
@@ -1669,10 +1670,11 @@
 
     async function resendChallanWhatsApp(challanNo) {
       const c = db.challans.find(item => item.challan_no === challanNo); if (!c) return;
-      setLoading(true, 'Sending Challan...');
+      setLoading(true, 'Sending Order Update via WhatsApp...');
       const itemsSummary = (c.items || []).map((it, idx) => `${idx + 1}. ${it.name} (${it.qty} ${it.unit})`).join('\n');
-      const ok = await sendPeriskopeMessage(c.mobile || db.whatsappNumber, `📦 *${db.branding.title} — DELIVERY CHALLAN*\n*Challan No:* ${c.challan_no}\n*Centre:* ${c.centre_name}\n${itemsSummary}`);
-      setLoading(false); showToast(ok ? 'Challan sent!' : 'WhatsApp triggered!');
+      const msg = `✅ *${db.branding.title} — ORDER APPROVED & DISPATCH UPDATE*\n\nDear *${c.centre_name}* (${c.centre_code}),\nYour order has been successfully approved!\n\n*Order / Challan Number:* ${c.challan_no}\n*Date:* ${c.challan_date}\n*Dispatched Items:*\n${itemsSummary}\n\n*Total Quantity:* ${c.total_qty} Units\n*Status:* Your order will be dispatched shortly.\n\nThank you for staying with *${db.branding.title}*!`;
+      const ok = await sendPeriskopeMessage(c.mobile || db.whatsappNumber, msg);
+      setLoading(false); showToast(ok ? 'Order update sent to WhatsApp!' : 'WhatsApp triggered!');
     }
 
     function openChallanModal(challanNo) {
